@@ -118,7 +118,6 @@ object TripStore {
         e.apply()
     }
 
-    fun setOdometer(c: Context, km: Double) { sp(c).edit().putFloat("odo", km.toFloat()).apply() }
 
     fun state(c: Context): JSONObject {
         val s = sp(c)

@@ -15,6 +15,7 @@
 .a img{width:64px;height:64px}
 .a span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{grid-column:1/-1;text-align:center;font-size:22px;color:#C3D1E8;padding-top:80px;line-height:1.7}
+.letter{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;font-weight:800;color:#fff;background:linear-gradient(160deg,#3b6fd8,#5a3fb0)}
 </style>
 </head>
 <body>
@@ -75,12 +76,15 @@ function render(){
         if (pick === 'maps') prefs.mapsApp = a.pkg; else if (pick === 'music') prefs.musicApp = a.pkg; else if (pick === 'radio') prefs.radioApp = a.pkg; else if (pick === 'quran') prefs.quranApp = a.pkg; else if (pick === 'kids') prefs.kidsApp = a.pkg;
         savePrefs(prefs);
       }
-      nat('launch', a.pkg);
+      launchGuarded(a.pkg);
       if (pick) setTimeout(function () { goHome(); }, 300);
     };
     g.appendChild(b);
     // الأيقونات تُحمَّل بعد عرض القائمة حتى لا تتأخر الصفحة
-    setTimeout(function () { im.src = nat('appIcon', a.pkg) || ''; }, 0);
+    // أيقونة بديلة بأول حرف من الاسم إن تعذّر تحميل الأيقونة (بدل الصورة المكسورة)
+    function letter(){ var d = document.createElement('i'); d.className = 'letter'; d.textContent = (a.label || '?').trim().charAt(0); if (im.parentNode) im.parentNode.replaceChild(d, im); }
+    im.onerror = letter;
+    setTimeout(function () { var src = nat('appIcon', a.pkg) || ''; if (src) im.src = src; else letter(); }, 0);
   });
 }
 document.getElementById('q').oninput = render;

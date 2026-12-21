@@ -91,7 +91,7 @@ function render(){
 document.getElementById('lite').onclick = function () {
   ['weatherFx', 'occasions', 'driveSimple.on', 'zoneSpeed.on', 'obdAuto'].forEach(function (k) { setP(k, false); });
   prefs.voiceWake = false; prefs.perf = 'on'; nat('setVoiceEnabled', false);
-  savePrefs(prefs); _prefsCache = null; applyPrefs('home', prefs); render(); toast('فُعّل الوضع الخفيف: أُطفئت المزايا الثقيلة ووضع الأداء مفعّل');
+  savePrefs(prefs); _prefsCache = null; applyPrefs('home', prefs); render(); toast('فُعّل الوضع الخفيف: أُطفئت المزايا الثقيلة وتخفيف الرسوميات مفعّل');
 };
 document.getElementById('def').onclick = function () {
   F.forEach(function (f) { if (f[0] === 'g' || f[0] === 'voice') return; var d = f[0].split('.'); setP(f[0], d.length > 1 ? (DEFAULT_PREFS[d[0]] || {})[d[1]] : DEFAULT_PREFS[f[0]]); });

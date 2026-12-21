@@ -48,6 +48,42 @@ class MainActivity : AppCompatActivity() {
         fileCallback = null
     }
 
+    /** النسخ الاحتياطي على فلاشة USB أو بطاقة ذاكرة: النظام يعرض مكان الحفظ، ونحن ننسخ الملف فقط */
+    private fun usbDone(r: String) { try { webView.evaluateJavascript("window.onUsbDone && window.onUsbDone('$r')", null) } catch (e: Exception) {} }
+    private val usbSave = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val uri = r.data?.data
+        if (uri == null) { usbDone("cancel"); return@registerForActivityResult }
+        Thread {
+            val ok = try {
+                contentResolver.openOutputStream(uri, "w")?.use { out -> Backup.file(this).inputStream().use { it.copyTo(out) } } != null
+            } catch (e: Exception) { CrashLog.add(this, "backup", "تعذّر الحفظ على USB: $e"); false }
+            runOnUiThread { usbDone(if (ok) "saved" else "fail") }
+        }.start()
+    }
+    private val usbOpen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val uri = r.data?.data
+        if (uri == null) { usbDone("cancel"); return@registerForActivityResult }
+        Thread {
+            val ok = try {
+                val f = java.io.File(cacheDir, "usb_restore.json")
+                contentResolver.openInputStream(uri)?.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                val res = Backup.restore(this, f); f.delete(); res
+            } catch (e: Exception) { CrashLog.add(this, "backup", "تعذّرت الاستعادة من USB: $e"); false }
+            runOnUiThread { usbDone(if (ok) "restored" else "fail") }
+        }.start()
+    }
+    fun usbBackupStart() {
+        val name = "rafiq-backup-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".json"
+        try {
+            usbSave.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name))
+        } catch (e: Exception) { usbDone("nosaf") }
+    }
+    fun usbRestoreStart() {
+        try {
+            usbOpen.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"))
+        } catch (e: Exception) { usbDone("nosaf") }
+    }
+
     private fun isWebViewLock(e: Throwable): Boolean {
         var t: Throwable? = e
         while (t != null) { if (t.message?.contains("more than one process") == true) return true; t = t.cause }
@@ -298,6 +334,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        KeyLearn.on = false
         resumed = false
         visible = false
         if (snapView == null && !overlayOpen) saveSnapshot()
@@ -349,6 +386,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         RestGuard.lastTouch = System.currentTimeMillis()
+        // تعلّم أزرار المقود: أثناء التعلّم يُرسل رقم الزر للواجهة بدل تنفيذه (زر الرجوع يبقى كما هو)
+        val code = event.keyCode
+        if (KeyLearn.on && code != android.view.KeyEvent.KEYCODE_BACK) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0)
+                webView.evaluateJavascript("window.onLearnKey && window.onLearnKey($code)", null)
+            return true
+        }
+        val mapped = try { Prefs.config(this).optJSONObject("keyMap")?.optString(code.toString(), "") ?: "" } catch (e: Exception) { "" }
+        if (mapped.matches(Regex("^[a-zA-Z]{1,16}$"))) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0)
+                webView.evaluateJavascript("window.onMappedKey && window.onMappedKey('$mapped')", null)
+            return true
+        }
         val voiceKeys = setOf(android.view.KeyEvent.KEYCODE_VOICE_ASSIST, android.view.KeyEvent.KEYCODE_SEARCH, android.view.KeyEvent.KEYCODE_ASSIST)
         if (event.keyCode in voiceKeys && Voice.enabled(this)) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -369,3 +419,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+/** حالة تعلّم أزرار المقود (تُفعّل من صفحة الإعدادات) */
+object KeyLearn { @Volatile var on = false }

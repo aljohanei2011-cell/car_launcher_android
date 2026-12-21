@@ -25,16 +25,16 @@
     <div class="pcard" style="align-items:center">
       <span class="ph">سرعة الرسم الآن</span>
       <div class="big" id="fps">—</div>
-      <span class="pnote">إطار في الثانية. 55 أو أكثر ممتاز، 40 إلى 55 مقبول، أقل من 40 يعني أن وضع الأداء سيفيدك.</span>
+      <span class="pnote">إطار في الثانية. 55 أو أكثر ممتاز، 40 إلى 55 مقبول، أقل من 40 يعني أن تخفيف الرسوميات سيفيدك.</span>
     </div>
     <div class="grid4">
       <div class="box"><span class="sub">الذاكرة المستخدمة</span><b id="ram">—</b><div class="bar"><div id="ramBar" style="width:0"></div></div></div>
-      <div class="box"><span class="sub">وضع الأداء</span><b id="pm">—</b><span class="pnote" id="pmWhy"></span></div>
+      <div class="box"><span class="sub">تخفيف الرسوميات</span><b id="pm">—</b><span class="pnote" id="pmWhy"></span></div>
       <div class="box"><span class="sub">محرك الصفحات والشاشة</span><b id="wv" class="latin">—</b><span class="pnote latin" id="scr"></span></div>
       <div class="box"><span class="sub">إغلاق النظام للواجهة (آخر 7 أيام)</span><b id="kills">—</b><span class="pnote" id="killsWhy"></span></div>
     </div>
     <div class="prow">
-      <button class="pbtn" id="toggle">تجربة وضع الأداء الآن</button>
+      <button class="pbtn" id="toggle">تجربة تخفيف الرسوميات الآن</button>
       <button class="pbtn g" id="remeasure">إعادة القياس التلقائي</button>
       <button class="pbtn g" id="free">تحرير الذاكرة</button>
       <span class="pnote" id="msg"></span>
@@ -58,8 +58,8 @@ function info(){
   var d = prefs.perfDetected;
   $('pmWhy').textContent = prefs.perf === 'auto' ? ('تلقائي' + (d ? ' (قياس ' + d.fps + ' إطار، ' + d.ram + ' GB)' : ' (لم يُقَس بعد)')) : (prefs.perf === 'on' ? 'مفعّل يدوياً' : 'مُطفأ يدوياً');
   var k = HAS_NATIVE ? nat('memKillsWeek') : null;
-  if (k !== null) { $('kills').textContent = k === 0 ? 'لا يوجد ✓' : k + ' مرة'; $('kills').style.color = k === 0 ? '#5AD1A0' : k < 3 ? '#E8C061' : '#FF6B5A'; $('killsWhy').textContent = k === 0 ? 'الواجهة مستقرة' : 'يغلقها النظام لنقص الذاكرة؛ وضع الأداء يفيد هنا'; }
-  $('toggle').textContent = perfOn(prefs) ? 'إيقاف وضع الأداء' : 'تفعيل وضع الأداء';
+  if (k !== null) { $('kills').textContent = k === 0 ? 'لا يوجد ✓' : k + ' مرة'; $('kills').style.color = k === 0 ? '#5AD1A0' : k < 3 ? '#E8C061' : '#FF6B5A'; $('killsWhy').textContent = k === 0 ? 'الواجهة مستقرة' : 'يغلقها النظام لنقص الذاكرة؛ تخفيف الرسوميات يفيد هنا'; }
+  $('toggle').textContent = perfOn(prefs) ? 'إيقاف تخفيف الرسوميات' : 'تفعيل تخفيف الرسوميات';
 }
 var mv = navigator.userAgent.match(/Chrome\/([\d.]+)/); $('wv').textContent = mv ? 'Chrome ' + mv[1].split('.')[0] : '—';
 var s = natJSON('screen'); $('scr').textContent = s ? s.w + '×' + s.h : screen.width + '×' + screen.height;

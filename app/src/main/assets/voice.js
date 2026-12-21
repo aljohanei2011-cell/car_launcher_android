@@ -166,6 +166,10 @@ var VOICE = (function () {
         if (typeof a.lat === 'number') return { label: 'الملاحة إلى البيت', run: function () { nat('navigateTo', a.lat, a.lng, a.place || 'البيت', prefs.mapsApp || ''); return 'يلا على البيت'; } };
         return { label: 'البيت غير محفوظ', run: function () { return 'احفظ مكان البيت من الإعدادات، رسالة الوصول'; } };
       }
+      // أماكنك المحفوظة (حتى 5) بأسمائها
+      var pl = (prefs.places || []).filter(function (x) { return x && x.name && typeof x.lat === 'number'; })
+        .find(function (x) { var k = norm(x.name); return k && (tgt.indexOf(k) === 0 || k.indexOf(tgt) === 0); });
+      if (pl) return { label: 'الملاحة إلى ' + pl.name, run: function () { nat('navigateTo', pl.lat, pl.lng, pl.name, prefs.mapsApp || ''); return 'يلا على ' + pl.name; } };
       var c2 = findCity(tgt);
       if (c2) return { label: 'الملاحة إلى ' + CITIES[c2].label, run: function () { nat('navigateTo', CITIES[c2].lat, CITIES[c2].lng, CITIES[c2].label, prefs.mapsApp || ''); return 'يلا على ' + CITIES[c2].label; } };
       var q2 = restAfter(o, m[1].split(' ').length + (m[2] ? 1 : 0));
@@ -252,7 +256,7 @@ var VOICE = (function () {
       var al = null; ALIAS.some(function (x) { if (x[0].test(tg)) { al = x[1]; return true; } });
       if (al) apps.some(function (a) { if ((a.pkg || '').toLowerCase().indexOf(al) >= 0 || norm(a.label).indexOf(al) >= 0) { hit = a; return true; } });
       if (!hit) apps.some(function (a) { var an = norm(a.label); if (an && (an === tg || an.indexOf(tg) >= 0 || tg.indexOf(an) >= 0)) { hit = a; return true; } });
-      if (hit) return { label: 'فتح ' + hit.label, run: function () { nat('launch', hit.pkg); return ''; } };
+      if (hit) return { label: 'فتح ' + hit.label, run: function () { launchGuarded(hit.pkg); return ''; } };
     }
     return null;
   }

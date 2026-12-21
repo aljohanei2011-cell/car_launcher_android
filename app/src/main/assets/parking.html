@@ -20,6 +20,9 @@
         <span class="ph">مكان السيارة</span>
         <div id="info" style="font-size:20px;line-height:1.8"></div>
         <div class="prow"><button class="pbtn" id="save">حفظ موقعي الآن</button><span class="pnote" id="msg"></span></div>
+        <div class="ph" style="margin-top:6px">مؤقت الموقف المدفوع</div>
+        <div class="prow" id="pkT"><button class="pbtn g" data-m="30">30 د</button><button class="pbtn g" data-m="60">ساعة</button><button class="pbtn g" data-m="120">ساعتان</button><button class="pbtn g" data-m="180">3 ساعات</button></div>
+        <div class="prow"><span id="pkLeft" style="font-size:22px;font-weight:700"></span><button class="pbtn r" id="pkX" style="display:none">إلغاء المؤقت</button></div>
         <div class="pnote" style="margin-top:auto">يُحفظ تلقائياً آخر مكان توقفت فيه السيارة. امسح الباركود بجوالك لتفتح الموقع في الخرائط وتعود للسيارة بسهولة (مفيد في المطارات والمواقف الكبيرة).</div>
       </div>
       <div class="pcard" style="align-items:center;justify-content:center">
@@ -35,6 +38,17 @@
 var prefs = loadPrefs(); applyPrefs('home', prefs);
 document.body.style.background = '#0a0f1f';
 function $(id){ return document.getElementById(id); }
+/* مؤقت الموقف: ينبّه قبل النهاية بعشر دقائق وعند النهاية، حتى والشاشة على تطبيق آخر */
+function pkGet(){ try { return +localStorage.getItem('parkUntil') || 0; } catch (e) { return 0; } }
+function pkSet(v){ try { if (v) localStorage.setItem('parkUntil', String(v)); else localStorage.removeItem('parkUntil'); } catch (e) {} pushReminderAlarms(); pkDraw(); }
+function pkDraw(){
+  var u = pkGet(), left = u - Date.now();
+  if (u && left <= 0) { $('pkLeft').textContent = 'انتهى وقت الموقف'; $('pkX').style.display = ''; return; }
+  $('pkLeft').textContent = u ? 'باقي ' + (left >= 3600000 ? Math.floor(left / 3600000) + ' س ' : '') + Math.ceil((left % 3600000) / 60000) + ' د' : 'اختر المدة ليذكّرك قبل انتهائها';
+  $('pkX').style.display = u ? '' : 'none';
+}
+[].forEach.call(document.querySelectorAll('#pkT button'), function (b) { b.onclick = function () { pkSet(Date.now() + (+b.getAttribute('data-m')) * 60000); }; });
+setTimeout(function () { $('pkX').onclick = function () { pkSet(0); }; pkDraw(); setInterval(pkDraw, 15000); }, 0);
 function spot(){
   var manual = lsGet('carlauncher.park', null), auto = natJSON('park');
   if (manual && (!auto || !auto.at || manual.at >= auto.at)) return Object.assign({ src: 'يدوي' }, manual);
@@ -43,12 +57,13 @@ function spot(){
 }
 function render(){
   var s = spot();
-  if (!s) { $('info').innerHTML = '<span class="pnote">لا يوجد موقع محفوظ بعد. يحتاج إشارة GPS.</span>'; $('qr').innerHTML = ''; return; }
+  if (!s) { $('info').innerHTML = '<span class="pnote">لا يوجد موقع محفوظ بعد. يحتاج إشارة GPS.</span>'; $('qr').innerHTML = ''; $('qr').style.visibility = 'hidden'; return; }
   var t = natJSON('trip'), dist = t && typeof t.lat === 'number' ? Math.round(distKm(t.lat, t.lng, s.lat, s.lng) * 1000) : null;
   $('info').innerHTML = 'الوقت: <b>' + fmt({ weekday: 'long', hour: 'numeric', minute: '2-digit' }, 'ar-u-nu-latn', new Date(s.at)) + '</b><br>' +
     'الطريقة: ' + s.src + '<br>' + (dist !== null ? 'المسافة من موقعك الحالي: ' + (dist < 1000 ? dist + ' م' : (dist / 1000).toFixed(1) + ' كم') : '');
   var url = 'https://maps.google.com/?q=' + s.lat.toFixed(6) + ',' + s.lng.toFixed(6);
   var q = qrcode(0, 'M'); q.addData(url); q.make();
+  $('qr').style.visibility = '';
   $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
   $('link').textContent = url;
 }

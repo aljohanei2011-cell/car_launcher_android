@@ -67,6 +67,7 @@
         <span class="lbl">عداد السيارة والصيانة</span>
         <div style="direction:ltr;text-align:right"><span id="odo" style="font-size:52px;font-weight:700">—</span><span class="sub" style="font-size:20px"> كم</span></div>
         <span class="sub" id="maintNote" style="font-size:16px"></span>
+        <div id="tAB" style="display:flex;gap:10px;margin-top:4px"></div>
       </a>
 
       <div class="tile">
@@ -99,6 +100,8 @@ function render(){
   else mode.textContent = t && t.gps ? 'GPS متصل' : 'بانتظار إشارة GPS';
   mode.style.color = t && t.gps ? '#8FD3C4' : '#F2C879';
 
+  // قيم ناقصة (بعد التشغيل مباشرة أو قبل وصول GPS): تُعرض أصفاراً بدل NaN
+  t = t || {}; ['km', 'movingSec', 'maxSpeed', 'driveSec', 'speed', 'odo'].forEach(function (k) { t[k] = +t[k] || 0; });
   document.getElementById('km').textContent = t.km.toFixed(1);
   document.getElementById('dur').textContent = fmtDur(t.movingSec);
   document.getElementById('avg').textContent = t.movingSec > 60 ? String(Math.round(t.km / (t.movingSec / 3600))) : '—';
@@ -109,6 +112,20 @@ function render(){
   document.getElementById('speed').textContent = sp;
   document.getElementById('speedBar').style.width = Math.min(100, Math.round(sp / 180 * 100)) + '%';
 
+  // عدادا الرحلة A و B: يبدآن من الصفر عند الضغط ويستمران بين التشغيلات
+  var ab = {}; try { ab = JSON.parse(localStorage.getItem('tripAB') || '{}'); } catch (e) {}
+  var hAB = document.getElementById('tAB');
+  ['A', 'B'].forEach(function (k, i) {
+    if (typeof ab[k] !== 'number') { ab[k] = t.odo; try { localStorage.setItem('tripAB', JSON.stringify(ab)); } catch (e) {} }
+    var b = hAB.children[i];
+    if (!b) {
+      b = document.createElement('button'); b.className = 'btn g'; b.style.cssText = 'height:44px;font-size:16px;padding:0 12px;direction:rtl';
+      b.setAttribute('aria-label', 'تصفير العداد ' + k);
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var x = {}; try { x = JSON.parse(localStorage.getItem('tripAB') || '{}'); } catch (er) {} x[k] = (natJSON('trip') || {}).odo || 0; try { localStorage.setItem('tripAB', JSON.stringify(x)); } catch (er) {} render(); };
+      hAB.appendChild(b);
+    }
+    b.textContent = 'عداد ' + k + ': ' + Math.max(0, t.odo - ab[k]).toFixed(1) + ' كم  ⟲';
+  });
   var odo = carOdometer();
   document.getElementById('odo').textContent = odo === null ? '—' : odo.toLocaleString('en');
   var due = loadMaint().filter(function (it) { return maintStatus(it).due; }).map(function (it) { return it.name; });

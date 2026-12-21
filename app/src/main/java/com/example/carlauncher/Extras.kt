@@ -64,7 +64,7 @@ object Weather {
         thread {
             try {
                 val u = "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f".format(java.util.Locale.US, lat, lng) +
-                    "&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,visibility&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=8&timezone=auto&forecast_days=1"
+                    "&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,visibility,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=8&timezone=auto&forecast_days=1"
                 val conn = URL(u).openConnection() as HttpURLConnection
                 conn.connectTimeout = 10_000; conn.readTimeout = 15_000
                 conn.setRequestProperty("User-Agent", "rafiq-car-launcher")
@@ -77,6 +77,7 @@ object Weather {
                     .put("temp", cur.optDouble("temperature_2m")).put("code", cur.optInt("weather_code"))
                     .put("wind", cur.optDouble("wind_speed_10m")).put("hum", cur.optInt("relative_humidity_2m"))
                 cur.optDouble("visibility").let { if (!it.isNaN()) o.put("vis", it) }
+                cur.optDouble("wind_gusts_10m").let { if (!it.isNaN()) o.put("gust", it) }
                 // الغبار من خدمة جودة الهواء (اختياري: لو فشل يكمل بدونه)
                 try {
                     val aq = URL("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f&current=dust,pm10".format(java.util.Locale.US, lat, lng)).openConnection() as HttpURLConnection

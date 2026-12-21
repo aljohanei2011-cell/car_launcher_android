@@ -173,7 +173,7 @@ function showDriveSimple(){
   var o = document.createElement('div'); o.id = 'driveOv';
   o.innerHTML = '<div class="dvSpeed"><b id="dvV">0</b><span>كم/س</span></div><div class="dvInfo" id="dvInfo"></div>' +
     '<div class="dvBtns"><button onclick="openRole(\'maps\')">' + IC.maps + '<span>الخرائط</span></button><button onclick="nat(\'mediaCmd\',\'prev\')">' + MI.prev + '<span>السابق</span></button>' +
-    '<button id="dvPlay" onclick="nat(\'mediaCmd\',\'playpause\')">' + MI.pause + '<span>تشغيل</span></button><button onclick="nat(\'mediaCmd\',\'next\')">' + MI.next + '<span>التالي</span></button>' +
+    '<button id="dvPlay" onclick="nat(\'mediaCmd\',\'play\')">' + MI.pause + '<span>تشغيل</span></button><button onclick="nat(\'mediaCmd\',\'next\')">' + MI.next + '<span>التالي</span></button>' +
     '<button onclick="hideDriveSimple(true)"><span style="font-size:22px">الواجهة</span></button></div>';
   document.getElementById('stage').appendChild(o);
 }
@@ -224,6 +224,10 @@ function openQuickPanel(){
     '<div class="qpRow"><span>السطوع</span>' + (canW === false ? '<button class="qpB" onclick="nat(\'openWriteSettings\')">السماح بتغيير السطوع</button>' : '<input type="range" min="5" max="100" value="' + (br > 0 ? br : 60) + '" oninput="nat(\'setBrightness\',+this.value)">') + '</div>' +
     '<div class="qpRow"><span>الصوت</span><input type="range" min="0" max="' + vol.max + '" value="' + vol.v + '" oninput="nat(\'setVolume\',+this.value)"></div>' +
     '<div class="qpGrid">' +
+    '<button class="qpB" onclick="document.getElementById(\'qp\').remove();startEditPick()">✎ تعديل البطاقات</button>' +
+    '<button class="qpB" onclick="document.getElementById(\'qp\').remove();cleanLock()">قفل التنظيف (20 ث)</button>' +
+    '<button class="qpB" onclick="document.getElementById(\'qp\').remove();openHud()">وضع HUD</button>' +
+    '<button class="qpB' + (prefs.autoNight ? ' on' : '') + '" onclick="prefs.autoNight=!prefs.autoNight;savePrefs(prefs);applyPrefs(\'home\',prefs);try{buildGlass()}catch(e){};document.getElementById(\'qp\').remove();openQuickPanel()">الليلي التلقائي</button>' +
     '<button class="qpB' + (s.wifi ? ' on' : '') + '" onclick="nat(\'openPanel\',\'wifi\')">واي فاي</button>' +
     '<button class="qpB' + (s.bt === 'on' || s.bt === 'connected' ? ' on' : '') + '" onclick="nat(\'btToggle\');setTimeout(function(){document.getElementById(\'qp\').remove();openQuickPanel();},1200)">بلوتوث</button>' +
     '<button class="qpB" onclick="nat(\'openPanel\',\'internet\')">الإنترنت</button>' +
@@ -231,7 +235,6 @@ function openQuickPanel(){
     '<button class="qpB" onclick="document.getElementById(\'qp\').remove();openRest()">الاستراحة</button>' +
     '<button class="qpB" onclick="cleanAll()">إغلاق التطبيقات</button>' +
     '<button class="qpB" onclick="document.getElementById(\'qp\').remove();openNearbySheet()">أقرب مكان</button>' +
-    '<button class="qpB" onclick="document.getElementById(\'qp\').remove();startEditPick()">تعديل البطاقات</button>' +
     '<button class="qpB" onclick="document.getElementById(\'qp\').remove();openPage(\'settings.html\')">الإعدادات</button>' +
     '<button class="qpB' + (prefs.guest ? ' on' : '') + '" onclick="document.getElementById(\'qp\').remove();toggleGuest()">وضع الضيف</button>' +
     '</div><div class="note" style="text-align:center;font-size:15px;opacity:.7">اسحب للأعلى أو اضغط خارج اللوحة للإغلاق</div></div>';
@@ -242,6 +245,75 @@ function openQuickPanel(){
   document.getElementById('stage').appendChild(o);
 }
 
+/* ---------- قفل التنظيف: اللمس متوقف 20 ثانية لمسح الشاشة ---------- */
+function cleanLock(){
+  if (document.getElementById('clnOv')) return;
+  var o = document.createElement('div'); o.id = 'clnOv'; var n = 20;
+  o.innerHTML = '<b>' + n + '</b><span>امسح الشاشة الآن… اللمس متوقف</span>';
+  ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(function (ev) { o.addEventListener(ev, function (e) { e.stopPropagation(); e.preventDefault(); }, true); });
+  document.getElementById('stage').appendChild(o);
+  var t = setInterval(function () { n--; if (n <= 0) { clearInterval(t); o.remove(); } else o.querySelector('b').textContent = n; }, 1000);
+}
+/* ---------- وضع HUD: السرعة كبيرة ومقلوبة كالمرآة لتنعكس على الزجاج ليلاً (اضغط للخروج) ---------- */
+function openHud(){
+  if (document.getElementById('hudOv')) return;
+  var o = document.createElement('div'); o.id = 'hudOv';
+  o.innerHTML = '<div class="hudIn"><b>0</b><span>كم/س</span><em></em></div><small>اضغط للخروج</small>';
+  o.onclick = function () { clearInterval(o._t); o.remove(); };
+  function up(){ var t = natJSON('trip') || {}, v = t.gps ? Math.round(t.speed) : 0, lim = +prefs.speedLimit || 0, rl = (natJSON('roadLimit') || {}).limit || 0, L = rl || (prefs.speedOn ? lim : 0);
+    o.querySelector('b').textContent = v; o.querySelector('b').style.color = L && v > L ? '#FF5A5A' : '#7CFFB2';
+    o.querySelector('em').textContent = L ? 'الحد ' + L : ''; }
+  up(); o._t = setInterval(up, 1000);
+  document.getElementById('stage').appendChild(o);
+}
+
+/* ---------- ملخص الانطلاق: مرة واحدة بعد كل تشغيل للسيارة ---------- */
+function departBrief(tries){
+  var p = loadPrefsCached(); if (p.departBrief === false || p.guest) return;
+  var boot = String(nat('bootId')), was = ''; try { was = localStorage.getItem('briefBoot') || ''; } catch (e) {}
+  if (!boot || boot === was) return;
+  if (restOpen() || document.querySelector('.sheetBg,#driveOv,#callOv,#hudOv,#clnOv') || document.hidden) { if ((tries || 0) < 4) setTimeout(function () { departBrief((tries || 0) + 1); }, 15000); return; }
+  try { localStorage.setItem('briefBoot', boot); } catch (e) {}
+  var lines = [], w = weatherData();
+  if (w.ok && typeof w.temp === 'number') lines.push('الطقس: ' + Math.round(w.temp) + '° ' + (weatherFx(w) === 'dust' ? 'غبار' : (WMO[w.code] || '')) + (w.max != null ? ' · العظمى ' + Math.round(w.max) + '°' : ''));
+  var ra = roadAlertText(w); if (ra) lines.push('تنبيه الطريق: ' + ra);
+  try { var np = nextPrayer(new Date()); lines.push('الصلاة القادمة: ' + np.name + ' ' + np.timeFmt + ' (بعد ' + (np.diff >= 60 ? Math.floor(np.diff / 60) + ' س ' : '') + (np.diff % 60) + ' د)'); } catch (e) {}
+  try { var due = loadMaint().filter(function (it) { return maintStatus(it).due; }).map(function (it) { return it.name; }); if (due.length) lines.push('صيانة مستحقة: ' + due.join('، ')); } catch (e) {}
+  try { var rm = activeReminders(); if (rm.length) lines.push('تذكيرات: ' + rm.map(function (r) { return r.text; }).slice(0, 2).join('، ')); } catch (e) {}
+  if (lines.length < 2) return;
+  var h = new Date().getHours(), o = document.createElement('div'); o.id = 'brief'; o.className = 'sheetBg';
+  o.innerHTML = '<div class="glass sheet"><div class="sheetT"></div><div class="brL"></div><button class="qpB" style="align-self:flex-start;padding:0 30px">انطلق</button></div>';
+  o.querySelector('.sheetT').textContent = (h < 12 ? 'صباح الخير' : 'مساء الخير') + '، رحلة سعيدة';
+  lines.forEach(function (l) { var d = document.createElement('div'); d.textContent = l; o.querySelector('.brL').appendChild(d); });
+  function close(){ clearTimeout(o._t); o.remove(); }
+  o.onclick = close; o._t = setTimeout(close, 12000);
+  document.getElementById('stage').appendChild(o);
+}
+/* ---------- تنبيه الطريق: رؤية ضعيفة أو رياح قوية ---------- */
+function roadAlertText(w){
+  w = w || weatherData(); if (!w.ok || !w.at || Date.now() - w.at > 3 * 3600000) return '';
+  var a = [];
+  if (w.vis != null && w.vis < 1000) a.push('الرؤية أقل من ' + (w.vis < 500 ? '500 متر' : 'كيلو') + (weatherFx(w) === 'dust' ? ' بسبب الغبار' : ''));
+  if (w.gust != null && w.gust >= 55) a.push('رياح قوية تصل ' + Math.round(w.gust) + ' كم/س');
+  return a.join(' و');
+}
+function roadAlertCheck(){
+  var p = loadPrefsCached(); if (p.roadAlert === false) return;
+  var t = roadAlertText(); if (!t) return;
+  var last = ''; try { last = localStorage.getItem('roadAlertLast') || ''; } catch (e) {}
+  var key = t + '|' + Math.floor(Date.now() / (2 * 3600000));
+  if (key === last) return;
+  try { localStorage.setItem('roadAlertLast', key); } catch (e) {}
+  toast('تنبيه الطريق: ' + t + '. خفّف السرعة واترك مسافة.', null, null, 10000);
+}
+setTimeout(function () { try { departBrief(); } catch (e) {} }, 5000);
+setInterval(function () { if (!document.hidden && !restOpen()) { try { roadAlertCheck(); } catch (e) {} } }, 5 * 60000);
+setTimeout(function () { try { roadAlertCheck(); } catch (e) {} }, 90000);
+
+/* مقبض ظاهر أعلى الشاشة: يذكّر بأن السحب للأسفل يفتح اللوحة السريعة، ويفتحها باللمس أيضاً */
+setTimeout(function () { var st = document.getElementById('stage'); if (!st || document.getElementById('qpHandle')) return;
+  var h = document.createElement('button'); h.id = 'qpHandle'; h.setAttribute('aria-label', 'اللوحة السريعة'); h.innerHTML = '<i></i>';
+  h.onclick = function () { openQuickPanel(); }; st.appendChild(h); }, 800);
 /* ---------- التشغيل ---------- */
 (function () {
   var css = document.createElement('style');
@@ -255,6 +327,10 @@ function openQuickPanel(){
     '.sheetT{font-size:26px;font-weight:700}' +
     '.qpS{margin-top:24px}.qpRow{display:flex;align-items:center;gap:18px;font-size:21px}.qpRow span{width:90px}.qpRow input{flex:1;height:40px;accent-color:var(--accent,#2F7BFF)}' +
     '.qpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.qpB{height:72px;border-radius:18px;border:1px solid #2b4a80;background:#13254a;color:#fff;font:inherit;font-size:19px}.qpB.on{background:var(--accent,#1F5FD1);border-color:#fff}' +
+    '.brL{display:flex;flex-direction:column;gap:10px;font-size:22px;line-height:1.5;color:#DCE6F5}' +
+    '#clnOv{position:absolute;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff}#clnOv b{font-size:120px;font-weight:300}#clnOv span{font-size:26px;color:#C3D1E8}' +
+    '#hudOv{position:absolute;top:0;right:0;bottom:0;left:0;z-index:99;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#7CFFB2}#hudOv .hudIn{transform:scaleY(-1);display:flex;flex-direction:column;align-items:center}#hudOv b{font-size:300px;line-height:1;font-weight:800;direction:ltr}#hudOv span{font-size:40px;color:#9fd8b8}#hudOv em{font-style:normal;font-size:38px;color:#FFD48A}#hudOv small{position:absolute;bottom:18px;font-size:18px;color:#555}' +
+    '#qpHandle{position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:4;width:120px;height:22px;display:flex;align-items:flex-start;justify-content:center;background:none;border:none;padding:0}#qpHandle i{display:block;width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);box-shadow:0 1px 4px rgba(0,0,0,.4)}body.oled.ol #qpHandle i{background:rgba(20,22,28,.45)}' +
     '#driveOv{position:absolute;top:0;right:0;bottom:0;left:0;z-index:84;background:linear-gradient(180deg,#050b18,#0a1428);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff}' +
     '.dvSpeed{display:flex;align-items:baseline;gap:14px;direction:ltr}.dvSpeed b{font-size:220px;line-height:1;font-weight:700;font-family:var(--font-clock)}.dvSpeed span{font-size:34px;color:#9FB0CC}' +
     '.dvInfo{font-size:30px;color:#C3D1E8;max-width:1100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +

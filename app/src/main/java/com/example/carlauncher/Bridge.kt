@@ -144,6 +144,19 @@ class Bridge(private val act: MainActivity) {
         } catch (e: Exception) {}
     }
 
+    /** «تشغيل الموسيقى»: بعد فتح تطبيق الموسيقى بلحظات نرسل زر التشغيل (الواجهة متوقفة وقتها فلا تستطيع هي إرساله) */
+    @JavascriptInterface
+    fun playAfter(ms: Int) {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                val am = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                if (am.isMusicActive) return@postDelayed
+                am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY))
+                am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY))
+            } catch (e: Exception) {}
+        }, ms.coerceIn(0, 10000).toLong())
+    }
+
     @JavascriptInterface
     fun openNotificationAccess() {
         act.runOnUiThread {
@@ -197,7 +210,6 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun trip(): String = TripStore.state(ctx).toString()
     @JavascriptInterface fun tripLog(): String = TripStore.log(ctx)
     @JavascriptInterface fun tripReset() = TripStore.reset(ctx)
-    @JavascriptInterface fun setOdometer(km: Double) = TripStore.setOdometer(ctx, km)
     @JavascriptInterface fun setConfig(json: String) = Prefs.setConfig(ctx, json)
     @JavascriptInterface fun setPrayers(json: String) = Prefs.setPrayers(ctx, json)
     @JavascriptInterface fun hasLocation(): Boolean = act.hasLocationPermission()
@@ -205,21 +217,11 @@ class Bridge(private val act: MainActivity) {
     // ===== الإصدار والتحديث =====
     @JavascriptInterface
     fun version(): String = JSONObject().put("code", BuildConfig.VERSION_CODE).put("name", BuildConfig.VERSION_NAME).put("lite", LightMode.on(ctx)).toString()
-    @JavascriptInterface fun hasToken(): Boolean = Updater.hasToken(ctx)
-    @JavascriptInterface fun setToken(t: String): Boolean {
-        if (!t.trim().matches(Regex("^[A-Za-z0-9_]{20,255}$"))) return false
-        Updater.setToken(ctx, t); return true
-    }
-    @JavascriptInterface fun clearToken() = Updater.clearToken(ctx)
     @JavascriptInterface fun updateCheck() = Updater.check(ctx)
-    @JavascriptInterface fun updateCheckBeta() = Updater.check(ctx, true)
-    @JavascriptInterface fun updateSwitch(to: String) = Updater.check(ctx, false, to)
     @JavascriptInterface fun isLite(): Boolean = LightMode.on(ctx)
     @JavascriptInterface fun lightMode(): String = LightMode.mode(ctx)
-    @JavascriptInterface fun lightWeak(): Boolean = LightMode.weak(ctx)
     @JavascriptInterface fun setLightMode(m: String) = LightMode.setMode(ctx, m)
     @JavascriptInterface fun updChannel(): String = Updater.channel(ctx)
-    @JavascriptInterface fun setUpdChannel(ch: String) = Updater.setChannel(ctx, ch)
     @JavascriptInterface fun updateDownload() = Updater.download(ctx)
     @JavascriptInterface fun updateState(): String = Updater.state()
 
@@ -244,6 +246,13 @@ class Bridge(private val act: MainActivity) {
     // ===== النسخ الاحتياطي =====
     @JavascriptInterface fun backupPrepare(webJson: String): Boolean = Backup.prepare(ctx, webJson)
     @JavascriptInterface fun pendingRestore(): String = Backup.takePendingWeb(ctx)
+    /** نسخة احتياطية على USB: نجهّز الملف ثم نفتح نافذة الحفظ في النظام */
+    @JavascriptInterface fun usbBackup(webJson: String): Boolean {
+        if (!Backup.prepare(ctx, webJson)) return false
+        act.runOnUiThread { act.usbBackupStart() }
+        return true
+    }
+    @JavascriptInterface fun usbRestore() { act.runOnUiThread { act.usbRestoreStart() } }
 
     // ===== صوت التنبيه =====
     @JavascriptInterface fun hasSound(): Boolean = Sounds.current(ctx) != null
@@ -454,6 +463,9 @@ class Bridge(private val act: MainActivity) {
     // ===== التذكيرات الشخصية في الخلفية =====
     @JavascriptInterface fun setReminders(json: String) = Prefs.setReminders(ctx, json)
 
+    // ===== تعلّم أزرار المقود =====
+    @JavascriptInterface fun learnKeys(on: Boolean) { KeyLearn.on = on }
+
     // ===== موقف السيارة =====
     @JavascriptInterface fun park(): String = TripStore.park(ctx)
 
@@ -463,6 +475,34 @@ class Bridge(private val act: MainActivity) {
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         ctx.packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
     } catch (e: Exception) { false }
+
+    /** واجهات الشاشة الأخرى (واجهة المصنع غالباً) للخروج المؤقت إليها */
+    @JavascriptInterface
+    fun otherLaunchers(): String {
+        val arr = org.json.JSONArray()
+        try {
+            val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val pm = ctx.packageManager
+            for (r in pm.queryIntentActivities(i, 0)) {
+                val pkg = r.activityInfo?.packageName ?: continue
+                if (pkg == ctx.packageName || pkg == "com.android.settings" || r.activityInfo.name.contains("FallbackHome")) continue
+                arr.put(org.json.JSONObject().put("pkg", pkg).put("cls", r.activityInfo.name).put("label", r.loadLabel(pm).toString()))
+            }
+        } catch (e: Exception) {}
+        return arr.toString()
+    }
+
+    /** فتح واجهة أخرى مرة واحدة دون تغيير الافتراضي: زر الرئيسية يرجع لرفيق الطريق */
+    @JavascriptInterface
+    fun openLauncher(pkg: String, cls: String) {
+        act.runOnUiThread {
+            try {
+                act.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                try { act.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (x: Exception) {}
+            }
+        }
+    }
 
     @JavascriptInterface
     fun makeDefaultHome() {
@@ -494,6 +534,21 @@ class Bridge(private val act: MainActivity) {
             listOf(Images.dir(ctx), Sounds.dir(ctx), Apks.dir(ctx), Fonts.dir(ctx), Videos.dir(ctx)).forEach { d -> d.listFiles()?.forEach { it.delete() } }
             Backup.file(ctx).delete()
         }
+    }
+
+    /** إشارات التهدئة التلقائية: توفير الطاقة، الحرارة، الذاكرة المنخفضة */
+    @JavascriptInterface
+    fun calmHint(): String {
+        val o = JSONObject()
+        try {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            o.put("ps", pm.isPowerSaveMode)
+            if (android.os.Build.VERSION.SDK_INT >= 29) o.put("thermal", pm.currentThermalStatus)
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
+            o.put("low", mi.lowMemory || (mi.totalMem > 0 && mi.availMem * 100 / mi.totalMem < 10))
+        } catch (e: Exception) {}
+        return o.toString()
     }
 
     // ===== الذاكرة (RAM) =====

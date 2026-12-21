@@ -67,12 +67,23 @@ function renderCfg(){
   if (!cfg.teams.length) mine.appendChild(el('span', 'pnote', 'لم تختر فريقاً بعد.'));
   cfg.teams.forEach(function (t) { chip(mine, (t.ar || t.name) + ' ✕', true, function () { cfg.teams = cfg.teams.filter(function (x) { return x.id !== t.id; }); save(); }); });
   c.appendChild(mine);
-  var lr = row('اختر من:');
-  MATCH_LEAGUES.forEach(function (l) { chip(lr, l[1], pickLeague === l[0], function () { pickLeague = l[0]; renderCfg(); }); });
+  // قائمة واحدة للبطولات: اللمسة تعرض فرقها وتضيفها للمتابَعة، ولمسة ثانية على المعروضة تلغي متابعتها
+  c.appendChild(el('span', 'ph', 'البطولات'));
+  var lr = row('');
+  MATCH_LEAGUES.forEach(function (l) {
+    var on = cfg.leagues.indexOf(l[0]) >= 0, cur = pickLeague === l[0];
+    var b = chip(lr, (on ? '✓ ' : '') + l[1], on, function () {
+      if (!cur) { pickLeague = l[0]; if (!on) cfg.leagues.push(l[0]); save(); return; }
+      if (on) { cfg.leagues = cfg.leagues.filter(function (x) { return x !== l[0]; }); if (!cfg.leagues.length) cfg.leagues = ['ksa.1']; } else cfg.leagues.push(l[0]);
+      save();
+    });
+    if (cur) b.style.boxShadow = '0 0 0 3px rgba(143,211,196,.7)';
+  });
   c.appendChild(lr);
+  c.appendChild(el('span', 'pnote', 'المعلَّمة ✓ تتابعها. البطولة المحاطة بإطار تُعرض فرقها بالأسفل.'));
   var d = loadTeams(pickLeague), tw = el('div', 'teams');
   if (!d || (!d.teams && !d.error)) tw.appendChild(el('span', 'pnote', 'جارٍ تحميل الفرق… (يحتاج إنترنت)'));
-  else if (d.error && !d.teams) tw.appendChild(el('span', 'pnote', 'تعذّر تحميل الفرق. تأكد من الإنترنت ثم اضغط البطولة مرة أخرى.'));
+  else if (d.error && !d.teams) tw.appendChild(el('span', 'pnote', 'تعذّر تحميل الفرق. تأكد من الإنترنت ثم أعد فتح الصفحة.'));
   else d.teams.slice().sort(function (a, b) { return (a.ar === a.name) - (b.ar === b.name) || a.ar.localeCompare(b.ar, 'ar'); }).forEach(function (t) {
     var on = cfg.teams.some(function (x) { return x.id === t.id; });
     chip(tw, t.ar, on, function () {
@@ -84,13 +95,6 @@ function renderCfg(){
   });
   c.appendChild(tw);
 
-  c.appendChild(el('span', 'ph', 'البطولات التي تتابعها'));
-  var br = row('');
-  MATCH_LEAGUES.forEach(function (l) {
-    var on = cfg.leagues.indexOf(l[0]) >= 0;
-    chip(br, l[1], on, function () { if (on) cfg.leagues = cfg.leagues.filter(function (x) { return x !== l[0]; }); else cfg.leagues.push(l[0]); if (!cfg.leagues.length) cfg.leagues = ['ksa.1']; save(); });
-  });
-  c.appendChild(br);
 
   c.appendChild(el('span', 'ph', 'التنبيهات'));
   var r1 = row('قبل المباراة');

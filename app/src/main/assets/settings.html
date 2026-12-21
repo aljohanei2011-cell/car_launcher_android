@@ -82,6 +82,18 @@ body.skin-ptime .label{color:var(--accent)}
 body.skin-light .opt,body.skin-light .sres button{color:#fff}
 body.skin-light .note{color:#4A5A70!important}
 body.perf .nav.on,body.perf .section{box-shadow:none!important}
+/* خلفية مصمتة: الشرح أوضح والذاكرة أقل (بدون صورة الثيم ولا زجاج) */
+body:not(.skin-light) #bg,body.skin-light #bg{display:none!important}
+body:not(.skin-light){background:linear-gradient(165deg,#0d1526,#070b14)!important}
+body:not(.skin-light) .glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#121b2e!important;box-shadow:none!important}
+body:not(.skin-light) .glass::before{display:none!important}
+body.skin-light{background:#EEF1F6!important}
+body.skin-light .glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#fff!important}
+body:not(.skin-light) .note{color:#AEB9CC}
+.toggle:active{opacity:.85}
+/* أزرار أكبر وأبعد لتناسب الإصبع في السيارة */
+.opt.sm{min-height:54px!important;min-width:56px;font-size:17px!important}
+.opts{gap:10px!important}
 </style>
 </head>
 <body data-nodrive="1">
@@ -107,6 +119,7 @@ body.perf .nav.on,body.perf .section{box-shadow:none!important}
 <script>
 var prefs = loadPrefs();
 applyPrefs('home', prefs);
+window.addEventListener('pagehide', function () { nat('learnKeys', false); });
 /* ===== الأقسام: كل قسم يجمع بطاقات من دوال الرسم حسب عنوانها ===== */
 var SI = {
   overview: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -134,13 +147,13 @@ var CAT_FN = { look: ['renderLook'], home: ['renderHome'], clock: ['renderHome',
   drive: ['renderPrayer', 'renderSystem'], comm: ['renderVoice', 'renderPrayer', 'renderApps'], car: ['renderApps'], worship: ['renderPrayer'], system: ['renderSystem'] };
 /* عنوان البطاقة ← القسم. «*» تعني خيارات متقدمة (مطوية) */
 var SEC_CAT = {
-  'الثيم': 'look', 'اسم السيارة أعلى الشاشة': 'look', 'خلفية الرئيسية': 'look', 'الوضع الليلي': 'look', 'وضوح البطاقات': 'look',
-  'تصميم الواجهة': 'home', 'الصفحات والبطاقات': 'home', 'حجم النصوص وتحرير البطاقات': 'home', 'القائمة السفلية': 'home', 'التخطيطات المحفوظة': 'home*', 'الشريط العلوي (الأيقونات)': 'home',
-  'شكل الساعة': 'clock', 'الوقت والأرقام': 'clock', 'الخطوط': 'clock',
-  'نمط شاشة الاستراحة': 'restT', 'الخلفية المتحركة': 'restT', 'ما يظهر': 'restT', 'متى تعمل': 'restT', 'مدة بقائها': 'restT', 'خلفية الاستراحة': 'restT', 'الأدعية': 'restT*',
+  'الثيم': 'look', 'اسم السيارة أعلى الشاشة': 'look', 'خلفية الرئيسية': 'look', 'الوضع الليلي': 'look', 'وضوح البطاقات': 'look*',
+  'تصميم الواجهة': 'home', 'خلفية عداد السرعة': 'home', 'الصفحات والبطاقات': 'home', 'حجم النصوص وتحرير البطاقات': 'home', 'القائمة السفلية': 'home', 'التخطيطات المحفوظة': 'home*', 'الشريط العلوي (الأيقونات)': 'home*',
+  'شكل الساعة': 'clock', 'الوقت والأرقام': 'clock', 'الخطوط': 'clock*',
+  'نمط شاشة الاستراحة': 'restT', 'الخلفية المتحركة': 'restT*', 'ما يظهر': 'restT', 'متى تعمل': 'restT', 'مدة بقائها': 'restT*', 'خلفية الاستراحة': 'restT', 'الأدعية': 'restT*',
   'المدينة (لمواقيت الصلاة)': 'prayer', 'تنبيه الصلاة': 'prayer', 'الصوت': 'prayer', 'تذكيرات': 'prayer',
-  'مساعد القيادة': 'drive', 'تنبيه السرعة': 'drive', 'تنبيه الاستراحة': 'drive', 'القيادة والإنترنت': 'drive', 'الإضاءة الليلية': 'drive', 'عند تشغيل السيارة': 'drive', 'مكان البيت': 'drive*',
-  'الأوامر الصوتية': 'comm', 'تخصيص الصوت': 'comm', 'اختصاراتك الصوتية': 'comm', 'المكالمات والرسائل': 'comm', 'التطبيقات': 'comm', 'التحكم بالموسيقى من الرئيسية': 'comm',
+  'مساعد القيادة': 'drive', 'تنبيه السرعة': 'drive', 'تنبيه الاستراحة': 'drive', 'القيادة والإنترنت': 'drive*', 'الإضاءة الليلية': 'drive', 'عند تشغيل السيارة': 'drive', 'مكان البيت': 'drive*', 'أماكنك المحفوظة': 'drive',
+  'الأوامر الصوتية': 'comm', 'تخصيص الصوت': 'comm*', 'اختصاراتك الصوتية': 'comm*', 'المكالمات والرسائل': 'comm', 'التطبيقات': 'comm', 'التحكم بالموسيقى من الرئيسية': 'comm', 'أزرار المقود': 'comm*',
   'شكل التنبيهات ومكانها': 'alerts', 'مكان كل نوع': 'alerts*', 'الظهور فوق الخرائط': 'alerts', 'المباريات': 'alerts', 'سجل الأحداث': 'system*',
   'السيارة': 'car', 'تكلفة الوقود': 'car',
   'العبادة': 'worship', 'دعاء السفر': 'worship',
@@ -183,8 +196,10 @@ function toggle(parent, label, key, note){
   t.appendChild(el('span', '', label));
   var sw = el('button', 'sw' + (prefs[key] ? ' on' : ''));
   sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', label); sw.setAttribute('aria-checked', prefs[key] ? 'true' : 'false');
-  sw.onclick = function () { prefs[key] = !prefs[key]; upd(); };
+  sw.onclick = function (e) { if (e) e.stopPropagation(); prefs[key] = !prefs[key]; upd(); };
   t.appendChild(sw);
+  // الصف كله يُلمس (لا المفتاح الصغير فقط)
+  t.style.cursor = 'pointer'; t.onclick = function () { sw.onclick(); };
   parent.appendChild(t);
   if (note) parent.appendChild(el('span', 'note', note));
 }
@@ -263,7 +278,7 @@ function renderLook(){
     ao.appendChild(b);
   });
   sk.appendChild(ao);
-  toggle(sk, 'تأثيرات الطقس على الخلفية (مطر، سحب، غبار، ضباب، حر)', 'weatherFx', 'تظهر حسب طقس موقعك عند توفر الإنترنت، وتتوقف تلقائياً في وضع الأداء. في الغبار والضباب تصبح البطاقات أوضح.');
+  toggle(sk, 'تأثيرات الطقس على الخلفية (مطر، سحب، غبار، ضباب، حر)', 'weatherFx', 'تظهر حسب طقس موقعك عند توفر الإنترنت، وتتوقف تلقائياً في تخفيف الرسوميات. في الغبار والضباب تصبح البطاقات أوضح.');
   var s0 = section('الوقت والأرقام');
   opts(s0, [[false, '12 ساعة (ص/م)'], [true, '24 ساعة']], prefs.h24, function (k) { prefs.h24 = k; upd(); });
   opts(s0, [['en', 'أرقام 0123'], ['ar', 'أرقام ٠١٢٣']], prefs.digits, function (k) { prefs.digits = k; savePrefs(prefs); location.reload(); });
@@ -364,9 +379,13 @@ function renderPrayer(){
   var holder = el('div'); s.appendChild(holder);
   function drawCities(){
     holder.innerHTML = '';
-    var list = [['gps', 'موقعي الحالي']].concat(Object.keys(CITIES).map(function (k) { return [k, CITIES[k].label]; }))
+    // بدون بحث: موقعي الحالي + المدينة الحالية + آخر المدن المستخدمة فقط (بدل 40+ زراً)
+    var recent = (prefs.recentCities || []).filter(function (k) { return CITIES[k]; });
+    var keys = citySearch ? Object.keys(CITIES) : [prefs.city].concat(recent).filter(function (k, i, a) { return k && k !== 'gps' && CITIES[k] && a.indexOf(k) === i; });
+    var list = [['gps', 'موقعي الحالي']].concat(keys.map(function (k) { return [k, CITIES[k].label]; }))
       .filter(function (x) { return !citySearch || x[1].indexOf(citySearch) >= 0 || x[0] === prefs.city; });
-    opts(holder, list, prefs.city, function (k) { prefs.city = k; citySearch = ''; upd(); pushPrayerSchedule(); }, true);
+    opts(holder, list, prefs.city, function (k) { if (k !== 'gps') prefs.recentCities = [k].concat((prefs.recentCities || []).filter(function (x) { return x !== k; })).slice(0, 4); prefs.city = k; citySearch = ''; upd(); pushPrayerSchedule(); }, true);
+    if (!citySearch) holder.appendChild(el('span', 'note', 'لمدينة أخرى اكتب اسمها في البحث.'));
   }
   q.oninput = function () { citySearch = q.value.trim(); drawCities(); };
   drawCities();
@@ -391,9 +410,9 @@ function renderPrayer(){
   s.appendChild(r0);
 
   s = section('تنبيه السرعة');
-  toggle(s, 'تنبيه عند تجاوز سرعة محددة', 'speedOn', 'يعمل من GPS في الخلفية، مرة كل دقيقة كحد أقصى.');
+  toggle(s, 'تنبيه عند تجاوز سرعة محددة', 'speedOn', 'يعتمد على موقع السيارة، وينبّه مرة كل دقيقة كحد أقصى.');
   if (prefs.speedOn) opts(s, [[80, '80'], [100, '100'], [110, '110'], [120, '120'], [130, '130'], [140, '140']].map(function (x) { return [x[0], x[1] + ' كم/س']; }), prefs.speedLimit, function (k) { prefs.speedLimit = k; upd(); }, true);
-  toggle(s, 'حد سرعة الطريق', 'roadLimitOn', 'يعرض حد سرعة الطريق الحالي بجانب العداد وينبّه عند تجاوزه. المصدر OpenStreetMap ويحتاج إنترنت، ويُرسل موقعك التقريبي لخدمة Overpass. بعض الطرق ليس لها حد مسجّل.');
+  toggle(s, 'حد سرعة الطريق', 'roadLimitOn', 'يُظهر حد سرعة الشارع بجانب العداد وينبّهك عند تجاوزه. يحتاج إنترنت، وبعض الطرق ليس لها حد مسجّل.');
   if (prefs.roadLimitOn) { s.appendChild(el('span', 'note', 'التنبيه بعد تجاوز الحد بـ:')); opts(s, [[0, 'فوراً'], [5, '5 كم/س'], [10, '10 كم/س'], [15, '15 كم/س'], [20, '20 كم/س']], +prefs.roadTol || 10, function (k) { prefs.roadTol = k; upd(); }, true); }
   toggle(s, 'تنبيهات صحة السيارة من OBD', 'obdAlerts', 'حرارة المحرك 110° فأكثر، وضعف شحن البطارية والمحرك يعمل، وضعف البطارية والمحرك مطفأ. تعمل عند الاتصال بقطعة OBD.');
 
@@ -471,6 +490,20 @@ function renderPrayer(){
   ab.onclick = function () { var t = natJSON('trip'); if (!t || typeof t.lat !== 'number') { ab.textContent = 'لا توجد إشارة GPS'; return; } ar.lat = t.lat; ar.lng = t.lng; ar.place = 'البيت'; prefs.arrive = ar; upd(); };
   al.appendChild(ab); s.appendChild(al);
 
+  s = section('أماكنك المحفوظة', 'حتى 5 أماكن (العمل، بيت الأهل، النادي…). قل «ودّني» ثم اسم المكان، أو اضغط عليه هنا للملاحة.');
+  var places = (prefs.places || []).slice(0, 5);
+  places.forEach(function (x, i) {
+    var r = el('div', 'line'); var go = el('button', 'opt sm', '➤ ' + x.name); go.onclick = function () { nat('navigateTo', x.lat, x.lng, x.name, prefs.mapsApp || ''); };
+    var del = el('button', 'opt sm', 'حذف'); del.style.marginRight = 'auto'; del.onclick = function () { places.splice(i, 1); prefs.places = places; upd(); };
+    r.appendChild(go); r.appendChild(del); s.appendChild(r);
+  });
+  if (places.length < 5) {
+    var pr = el('div', 'line'), pn = el('input', 'txt'); pn.placeholder = 'اسم المكان (مثال: العمل)'; pn.style.flex = '1';
+    var pb = el('button', 'opt sm', 'حفظ موقعي الحالي بهذا الاسم');
+    pb.onclick = function () { var nm = pn.value.trim(), t = natJSON('trip'); if (!nm) { pn.focus(); return; } if (!t || typeof t.lat !== 'number') { pb.textContent = 'لا توجد إشارة GPS'; return; } places.push({ name: nm.slice(0, 24), lat: t.lat, lng: t.lng }); prefs.places = places; upd(); };
+    pr.appendChild(pn); pr.appendChild(pb); s.appendChild(pr);
+  }
+
   s = section('المكالمات والرسائل', 'يحتاج «الوصول إلى الإشعارات» (تبويب التطبيقات). لا نقرأ نص أي رسالة.');
   toggle(s, 'بطاقة المكالمة الواردة بأزرار كبيرة', 'callCard');
   toggle(s, 'إظهار اسم مرسل الرسالة فقط', 'msgNotify');
@@ -488,6 +521,25 @@ function renderApps(){
     s.appendChild(l);
   });
   toggle(s, 'استكمال الملاحة بعد إعادة التشغيل', 'resumeNav', 'إذا أطفأت السيارة والخرائط مفتوحة ثم شغّلتها خلال 30 دقيقة، تُفتح الخرائط وحدها لتكمل طريقك.');
+
+  s = section('أزرار المقود', 'اضغط «تعلّم» ثم اضغط زر المقود خلال 15 ثانية. يعمل الزر وواجهة رفيق الطريق ظاهرة. بعض الشاشات لا ترسل أزرار المقود للتطبيقات.');
+  if (!HAS_NATIVE) s.appendChild(el('span', 'note', 'تعمل داخل التطبيق فقط.'));
+  else {
+    var km = Object.assign({}, prefs.keyMap || {});
+    [['voice', 'الأوامر الصوتية'], ['music', 'تشغيل الموسيقى'], ['maps', 'فتح الخرائط'], ['navhome', 'الملاحة إلى البيت'], ['home', 'الرئيسية'], ['quick', 'اللوحة السريعة'], ['next', 'المقطع التالي'], ['prev', 'المقطع السابق']].forEach(function (x) {
+      var codes = Object.keys(km).filter(function (k) { return km[k] === x[0]; });
+      var r = el('div', 'line'); r.appendChild(el('span', '', x[1] + (codes.length ? ' · زر ' + codes.join('، ') : '')));
+      var lb = el('button', 'opt sm', 'تعلّم'); lb.style.marginRight = 'auto';
+      lb.onclick = function () {
+        lb.textContent = 'اضغط زر المقود الآن…'; nat('learnKeys', true);
+        clearTimeout(window._learnT); window._learnT = setTimeout(function () { nat('learnKeys', false); window.onLearnKey = null; render(); }, 15000);
+        window.onLearnKey = function (code) { clearTimeout(window._learnT); nat('learnKeys', false); window.onLearnKey = null; km[String(code)] = x[0]; prefs.keyMap = km; upd(); };
+      };
+      r.appendChild(lb);
+      if (codes.length) { var xb = el('button', 'opt sm', 'إلغاء'); xb.onclick = function () { codes.forEach(function (k) { delete km[k]; }); prefs.keyMap = km; upd(); }; r.appendChild(xb); }
+      s.appendChild(r);
+    });
+  }
 
   s = section('التحكم بالموسيقى من الرئيسية', 'أندرويد يتطلب تفعيل «الوصول إلى الإشعارات» لرفيق الطريق حتى نعرض اسم المقطع ونتحكم بالتشغيل. لا نقرأ محتوى إشعاراتك.');
   var m = natJSON('media');
@@ -588,14 +640,14 @@ function renderVoice(){
   var t2 = el('div', 'toggle'); t2.appendChild(el('span', '', 'الرد بالصوت'));
   var sw2 = el('button', 'sw' + (prefs.voiceReply !== false && c.tts === 'ok' ? ' on' : '')); if (c.tts !== 'ok') { sw2.disabled = true; sw2.style.opacity = '.35'; }
   sw2.onclick = function () { prefs.voiceReply = prefs.voiceReply === false; upd(); }; t2.appendChild(sw2); s.appendChild(t2);
-  s.appendChild(el('span', 'note', c.tts === 'ok' ? 'يُطفأ تلقائياً في وضع الأداء.' : 'غير متاح: ثبّت «خدمات النطق من Google» واللغة العربية من إعدادات الجهاز.'));
+  s.appendChild(el('span', 'note', c.tts === 'ok' ? 'يُطفأ تلقائياً في تخفيف الرسوميات.' : 'غير متاح: ثبّت «خدمات النطق من Google» واللغة العربية من إعدادات الجهاز.'));
   toggle(s, 'تفضيل العمل بدون إنترنت', 'voiceOffline', 'يحتاج تنزيل العربي من: إعدادات Google ▸ الصوت ▸ التعرف على الكلام بلا اتصال.');
   var wk = c.ramGb >= 3 && !perfOn(prefs) && !(nat('memKills') > 0);
   var t3 = el('div', 'toggle'); t3.appendChild(el('span', '', 'الاستماع الدائم بالاسم («يا ' + (prefs.voiceName || 'رفيق') + '…»)'));
   var sw3 = el('button', 'sw' + (prefs.voiceWake && wk ? ' on' : '')); if (!wk) { sw3.disabled = true; sw3.style.opacity = '.35'; }
   sw3.onclick = function () { prefs.voiceWake = !prefs.voiceWake; upd(); }; t3.appendChild(sw3); s.appendChild(t3);
-  s.appendChild(el('span', 'note', wk ? 'يعمل والرئيسية ظاهرة فقط، ويتوقف في وضع الأداء وعند تشغيل الموسيقى. قد تسمع صوت تنبيه خفيف مع كل استماع في بعض الأجهزة.' :
-    'غير متاح على هذه الشاشة: ' + (c.ramGb < 3 ? 'الذاكرة أقل من 3 جيجا' : perfOn(prefs) ? 'وضع الأداء مفعّل' : 'أغلق النظام الواجهة لنقص الذاكرة مؤخراً') + '. استخدم زر الميكروفون.'));
+  s.appendChild(el('span', 'note', wk ? 'يعمل والرئيسية ظاهرة فقط، ويتوقف في تخفيف الرسوميات وعند تشغيل الموسيقى. قد تسمع صوت تنبيه خفيف مع كل استماع في بعض الأجهزة.' :
+    'غير متاح على هذه الشاشة: ' + (c.ramGb < 3 ? 'الذاكرة أقل من 3 جيجا' : perfOn(prefs) ? 'تخفيف الرسوميات مفعّل' : 'أغلق النظام الواجهة لنقص الذاكرة مؤخراً') + '. استخدم زر الميكروفون.'));
   if (prefs.voiceWake && wk) toggle(s, 'إيقاف الاستماع الدائم أثناء تشغيل الموسيقى', 'wakePauseMusic');
   s = section('تخصيص الصوت', 'طريقة الاستماع والرد، واختصاراتك الخاصة.');
   s.appendChild(el('span', 'note', 'طريقة الاستماع:'));
@@ -677,6 +729,14 @@ function renderSystem(){
   ld.appendChild(el('span', 'v', !HAS_NATIVE ? 'داخل التطبيق فقط' : (isDef ? 'رفيق الطريق هو الواجهة الافتراضية ✓' : 'ليس الواجهة الافتراضية')));
   if (HAS_NATIVE && !isDef) { var mk = el('button', 'opt sm on', 'اجعله الافتراضي'); mk.style.marginRight = 'auto'; mk.onclick = function () { nat('makeDefaultHome'); }; ld.appendChild(mk); }
   s.appendChild(ld);
+  var others = HAS_NATIVE ? (natJSON('otherLaunchers') || []) : [];
+  if (others.length) {
+    var lo = el('div', 'line'); lo.appendChild(el('span', '', 'الخروج المؤقت إلى:'));
+    others.slice(0, 3).forEach(function (x) { var b = el('button', 'opt sm', x.label); b.onclick = function () { requirePin(function () { nat('openLauncher', x.pkg, x.cls); }); }; lo.appendChild(b); });
+    s.appendChild(lo);
+    s.appendChild(el('span', 'note', 'يفتح واجهة الشاشة الأصلية مرة واحدة دون تغيير شيء. زر الرئيسية يعيدك لرفيق الطريق.'));
+  }
+  if (prefs.pin) toggle(s, 'طلب الرقم السري قبل فتح إعدادات أندرويد', 'pinSys');
   if (HAS_NATIVE && !isDef) s.appendChild(el('span', 'note', 'إذا لم تظهر نافذة الاختيار: افتح إعدادات الشاشة ▸ التطبيقات ▸ التطبيقات الافتراضية ▸ تطبيق الشاشة الرئيسية، واختر «رفيق الطريق». بعض الشاشات تقفل واجهتها الأصلية من إعدادات المصنع.'));
 
   s = section('إعادة التعيين');
@@ -720,7 +780,8 @@ function renderSystem(){
   }
   ll.appendChild(lr); s.appendChild(ll);
 
-  s = section('الأداء', 'وضع الأداء يوقف الضبابية والظلال والحركات ليصبح التنقل أسرع على الشاشات الضعيفة.');
+  s = section('الأداء', 'تخفيف الرسوميات يوقف الضبابية والظلال والحركات ليصبح التنقل أسرع. يختلف عن «الوضع الخفيف» (من صفحة التحديث) الذي يحذف الصور كلها لتوفير الذاكرة.');
+  toggle(s, 'تهدئة تلقائية عند الحرارة أو توفير الطاقة أو نقص الذاكرة', 'autoCalm', 'يخفف الحركة مؤقتاً ويعود وحده عند زوال السبب (في الوضع التلقائي).');
   opts(s, [['auto', 'تلقائي'], ['on', 'مفعّل'], ['off', 'مُطفأ']], prefs.perf, function (k) { prefs.perf = k; upd(); }, true);
   var pd = prefs.perfDetected;
   var pl = el('div', 'line');
@@ -757,6 +818,8 @@ function renderSystem(){
   toggle(s, 'الطقس من الإنترنت', 'weatherOn', 'يُحدَّث كل 30 دقيقة عند توفر إنترنت (نقطة اتصال الجوال)، ويُحفظ آخر قراءة.');
   s = section('عند تشغيل السيارة', 'يُنفَّذ مرة واحدة كلما اشتغلت الشاشة.');
   opts(s, [['none', 'لا شيء'], ['dua', 'دعاء الركوب'], ['maps', 'فتح الخرائط'], ['music', 'استئناف الموسيقى'], ['dua_music', 'الدعاء ثم الموسيقى']], prefs.bootAction, function (k) { prefs.bootAction = k; upd(); }, true);
+  toggle(s, 'ملخص الانطلاق', 'departBrief', 'بطاقة قصيرة عند التشغيل: الطقس، الصلاة القادمة، الصيانة المستحقة والتذكيرات. تختفي وحدها بعد 12 ثانية.');
+  toggle(s, 'تنبيه الطريق (رؤية ضعيفة أو رياح قوية)', 'roadAlert', 'من بيانات الطقس، مرة كل ساعتين كحد أقصى.');
 
   s = section('الإضاءة الليلية');
   toggle(s, 'خفض إضاءة الشاشة من المغرب إلى الشروق', 'nightBright');
@@ -802,6 +865,17 @@ function renderSystem(){
     var a = el('a', 'opt sm', x[1]); a.href = x[0]; a.style.display = 'flex'; a.style.alignItems = 'center'; rb.appendChild(a);
   });
   s.appendChild(rb);
+  if (HAS_NATIVE) {
+    var ub2 = el('div', 'opts'), um = el('span', 'note', 'فلاشة USB أو بطاقة ذاكرة: اختر مكان الحفظ من النافذة التي تظهر. تُحفظ الإعدادات والبطاقات والصور والأصوات.');
+    var us = el('button', 'opt sm', 'حفظ نسخة على USB'), ur = el('button', 'opt sm', 'استعادة من USB');
+    window.onUsbDone = function (r) {
+      um.textContent = r === 'saved' ? 'تم حفظ النسخة ✓' : r === 'restored' ? 'تمت الاستعادة ✓ جارٍ إعادة التشغيل…' : r === 'cancel' ? 'أُلغي.' : r === 'nosaf' ? 'هذه الشاشة لا تدعم نافذة اختيار الملفات. استخدم «من الجوال».' : 'تعذّر. تأكد أن الملف نسخة من رفيق الطريق وأن الفلاشة متصلة.';
+      if (r === 'restored') { applyPendingRestore(); setTimeout(function () { goHome(true); }, 800); }
+    };
+    us.onclick = function () { um.textContent = 'جارٍ تجهيز النسخة…'; if (!nat('usbBackup', webBackupJSON())) um.textContent = 'تعذّر تجهيز النسخة.'; };
+    ur.onclick = function () { confirmBox('استعادة نسخة من USB؟ ستحل محل الإعدادات والبيانات الحالية.', function () { nat('usbRestore'); }); };
+    ub2.appendChild(us); ub2.appendChild(ur); s.appendChild(ub2); s.appendChild(um);
+  }
 
 }
 
@@ -843,6 +917,9 @@ function renderHome(){
   var homes = homesCopy(), pages = homes[prefs.layout];
   if (pageIdx >= pages.length) pageIdx = 0;
   var cards = pages[pageIdx];
+  s = section('خلفية عداد السرعة', 'طريق مرسوم خلف العداد تقترب خطوطه بسرعتك الفعلية، ويحمرّ عند تجاوز الحد. يتوقف وحده عند الوقوف وعند تخفيف الرسوميات.');
+  opts(s, [['auto', 'تلقائي'], ['anim', 'متحركة'], ['static', 'ثابتة'], ['off', 'بدون']], prefs.speedBg || 'auto', function (k) { prefs.speedBg = k; upd(); }, true);
+
   s = section('الصفحات والبطاقات');
   if (prefs.layout !== 'minimal') {
     var pr = el('div', 'opts');
@@ -987,7 +1064,7 @@ function renderAlerts(){
   var pr = el('div', 'opts');
   [['rem', 'معاينة تذكير'], ['note', 'ملاحظة'], ['match', 'مباراة'], ['prayer', 'صلاة']].forEach(function (x) { var b = el('button', 'opt sm', x[1]); b.onclick = function () { preview(x[0]); }; pr.appendChild(b); });
   s.appendChild(pr);
-  if (LITE || prefs.perf === 'on') s.appendChild(el('span', 'note', 'وضع الأداء مفعّل: التنبيه شبه شفاف بدون ضبابية (أخف على الشاشة).'));
+  if (LITE || prefs.perf === 'on') s.appendChild(el('span', 'note', 'تخفيف الرسوميات مفعّل: التنبيه شبه شفاف بدون ضبابية (أخف على الشاشة).'));
 
   s = section('مكان كل نوع', 'اتركه «مثل العام» أو اختر مكاناً خاصاً لكل نوع.');
   var pt = Object.assign({}, prefs.alertPosT || {});
@@ -1021,7 +1098,7 @@ function renderRest(){
   opts(s, [['classic', 'كلاسيكي'], ['clock', 'ساعة فقط'], ['lux', 'فاخرة (شريط الصلوات)'], ['nap', 'قيلولة']], prefs.restStyle === 'night' ? 'clock' : prefs.restStyle, function (k) { prefs.restStyle = k; upd(); });
   if ((prefs.restStyle || 'classic') === 'clock') { s.appendChild(el('span', 'note', 'الإضاءة في «ساعة فقط»:')); opts(s, [['night', 'خافتة ليلاً تلقائياً'], ['always', 'خافتة دائماً'], ['off', 'عادية']], prefs.restDim || 'night', function (k) { prefs.restDim = k; upd(); }, true); }
   if (!LITE) {
-    s = section('الخلفية المتحركة', 'فيديو ترفعه من جوالك («الإرسال من الجوال» ▸ استراحة متحركة): MP4 بمقاس 1280×720 ومن 10 إلى 30 ثانية. في الاستراحة: اضغط مطولاً على الخلفية لتغيير الفيديو والمكان والتعتيم بسرعة.');
+    s = section('الخلفية المتحركة', 'فيديو قصير ترفعه من جوالك («الإرسال من الجوال» ▸ استراحة متحركة)، بين 10 و30 ثانية. في الاستراحة: اضغط مطولاً على الخلفية لتغيير الفيديو والمكان والتعتيم.');
     var vids = []; try { vids = JSON.parse(nat('videos') || '[]'); } catch (e) {}
     var vname = function (v, i) { return 'فيديو ' + (i + 1) + ' (' + Math.round(v.size / 1048576 * 10) / 10 + ' م.ب)'; };
     if (!vids.length) s.appendChild(el('span', 'note', 'لا توجد فيديوهات بعد.'));
@@ -1166,8 +1243,8 @@ function renderSide(){
 function renderQuick(){
   var q = document.getElementById('quick'); q.innerHTML = '';
   [['الإضاءة الليلية', !!prefs.nightBright, function () { prefs.nightBright = !prefs.nightBright; upd(); }],
-   ['وضع الأداء', perfOn(prefs), function () { prefs.perf = perfOn(prefs) ? 'off' : 'on'; upd(); }],
-   ['الضيف', !!prefs.guest, function () { setGuest(!prefs.guest); prefs = loadPrefs(); render(); }]].filter(function (x) { return !(LITE && x[0] === 'وضع الأداء'); }).forEach(function (x) {
+   ['تخفيف الرسوميات', perfOn(prefs), function () { prefs.perf = perfOn(prefs) ? 'off' : 'on'; upd(); }],
+   ['الضيف', !!prefs.guest, function () { setGuest(!prefs.guest); prefs = loadPrefs(); render(); }]].filter(function (x) { return !(LITE && x[0] === 'تخفيف الرسوميات'); }).forEach(function (x) {
     var b = el('button', 'qk glass' + (x[1] ? ' on' : '')); b.appendChild(document.createTextNode(x[0])); b.appendChild(el('b'));
     b.onclick = x[2]; q.appendChild(b);
   });
@@ -1210,7 +1287,7 @@ function renderOverview(){
     if (us.phase === 'available') items.push(['يوجد تحديث جديد (' + us.latest + ')', 'اضغط للتحديث', 't3', 'جديد', 'تحديث', function () { location.href = 'update.html'; }]);
     var mi = natJSON('memInfo') || {}, kk = nat('memKillsWeek') || 0;
     if (!LITE && ((mi.total && mi.total < 2.3 * 1073741824) || kk >= 2)) items.push(['ننصح بالوضع الخفيف لهذه الشاشة', (kk >= 2 ? 'أغلق النظام الواجهة ' + kk + ' مرات هذا الأسبوع' : 'ذاكرة الشاشة محدودة') + '. إعداداتك تبقى كما هي', 't1', 'مقترح', 'تشغيله', function () { location.href = 'update.html?switch=lite'; }]);
-    var k = nat('memKillsWeek'); if (k > 0 && !perfOn(prefs)) items.push(['أغلق النظام الواجهة ' + k + ' مرة هذا الأسبوع', 'وضع الأداء يخفف الحمل', 't1', 'ذاكرة', 'تفعيل وضع الأداء', function () { prefs.perf = 'on'; upd(); }]);
+    var k = nat('memKillsWeek'); if (k > 0 && !perfOn(prefs)) items.push(['أغلق النظام الواجهة ' + k + ' مرة هذا الأسبوع', 'تخفيف الرسوميات يخفف الحمل', 't1', 'ذاكرة', 'تفعيل تخفيف الرسوميات', function () { prefs.perf = 'on'; upd(); }]);
   }
   var at = section(items.length ? 'تحتاج انتباهك' : 'كل شيء جاهز ✓');
   if (!items.length) at.appendChild(el('span', 'note', HAS_NATIVE ? 'لا توجد مشكلة. «فحص شامل» يعطيك التفاصيل.' : 'تعمل الفحوص داخل التطبيق.'));

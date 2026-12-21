@@ -197,7 +197,7 @@ function mirrorSave(now){
 var DEFAULT_PREFS = {
   theme: 'mountain', font: 'thmanyah', solid: false, city: 'dhahran',
   brand: 'toyota', subBrands: [], brandText: '', brandSize: 'm',
-  autoNight: false, nightTheme: 'night', restBg: 'auto',
+  autoNight: true, pinSys: true, departBrief: true, roadAlert: true, speedBg: 'auto', autoCalm: true, nightTheme: 'night', restBg: 'auto',
   midCard: 'media', mapsApp: '', musicApp: '',
   adhan: true, preMin: 10, sound: true, duck: true,
   rest: true, restMin: 120, travel: true, travelKm: 80,
@@ -242,6 +242,8 @@ function loadPrefs(){
     delete p.autoProfile; if (p.arrive) p.arrive.on = false;
     // استبدال بطاقة الموسيقى الفارغة يصير افتراضياً (مرة واحدة)
     if (!p._v31) { p._v31 = 1; p.hideEmpty = true; if (!p.emptyAlt) p.emptyAlt = 'times'; }
+    // 3.3: الوضع الليلي التلقائي (من المغرب إلى الفجر) يعمل افتراضياً، مرة واحدة
+    if (!p._v33) { p._v33 = 1; p.autoNight = true; }
     if (p.restStyle === 'night') { p.restStyle = 'clock'; p.restDim = 'always'; }
     // الزخرفة والمعرض حُذفا (كانا يعملان بمحرك الصفحات الثقيل فقط): نرجع للكلاسيكي
     if (p.restStyle === 'pattern' || p.restStyle === 'gallery') p.restStyle = 'classic';
@@ -261,7 +263,7 @@ function pushConfig(p){
     speedOn: p.speedOn, speedLimit: +p.speedLimit, roadLimitOn: !!p.roadLimitOn, roadTol: +p.roadTol || 10, obdAlerts: p.obdAlerts !== false, customSound: p.customSound, watchdog: p.watchdog !== false,
     glassOverlay: p.glassOverlay !== false, stayRest: p.stayRest !== false, resumeNav: p.resumeNav !== false, alertSec: +p.alertSec || 6, alertPos: p.alertPos || 'tc',
     alertPos_rem: (p.alertPosT || {}).rem || '', alertPos_note: (p.alertPosT || {}).note || '', alertPos_match: (p.alertPosT || {}).match || '',
-    alertPos_prayer: (p.alertPosT || {}).prayer || '', alertPos_drive: (p.alertPosT || {}).drive || '' }));
+    alertPos_prayer: (p.alertPosT || {}).prayer || '', alertPos_drive: (p.alertPosT || {}).drive || '', keyMap: p.keyMap || {} }));
 }
 
 var THEMES = {
@@ -459,6 +461,8 @@ function applyPrefs(bgKey, p){
   document.body.classList.toggle('perf', perfOn(p));
   // الوضع الخفيف: بطاقات بتدرّج لوني بدل الزجاج، وشكل البطاقات المختار (عادي/أقصر/أربع)
   document.body.classList.toggle('lite', LITE);
+  // خلفية فاتحة: تظليل أقوى للنص (وضوح بنظرة سريعة)
+  var _th = effectiveTheme(p); document.body.classList.toggle('bright', !LITE && (/(^|_)(day|silver|alula)$/.test(_th) || _th === 'day'));
   document.body.classList.toggle('lite-short', LITE && p.liteCards === 'short');
   if (typeof oledApply === 'function') oledApply(p);
   var B = document.body;
@@ -672,6 +676,19 @@ var KNOWN_APPS = {
   maps: ['com.google.android.apps.maps', 'com.waze', 'com.here.app.maps', 'ru.yandex.yandexnavi'],
   music: ['com.spotify.music', 'com.google.android.apps.youtube.music', 'com.anghami', 'com.apple.android.music', 'com.soundcloud.android', 'com.android.music']
 };
+/* ▶ بدون تشغيل حالي: يفتح تطبيق الموسيقى المفضّل ثم يرسل أمر التشغيل */
+function playPreferred(){ nat('playAfter', 2500); openRole('music'); }
+/* أزرار المقود المتعلَّمة: تعمل في أي صفحة من التطبيق */
+window.onMappedKey = function (a) {
+  var p = loadPrefsCached();
+  if (a === 'voice') { if (window.onVoiceKey) window.onVoiceKey(); else location.href = 'index.html'; }
+  else if (a === 'home') location.href = 'index.html';
+  else if (a === 'music') playPreferred();
+  else if (a === 'maps') openRole('maps');
+  else if (a === 'navhome') { var h = p.arrive || {}; if (typeof h.lat === 'number') nat('navigateTo', h.lat, h.lng, h.place || 'البيت', p.mapsApp || ''); else toast('احفظ مكان البيت من الإعدادات أولاً'); }
+  else if (a === 'next' || a === 'prev' || a === 'play' || a === 'pause') nat('mediaCmd', a);
+  else if (a === 'quick') { if (window.openQuickPanel) window.openQuickPanel(); else location.href = 'index.html'; }
+};
 function openRole(role){
   var p = loadPrefs();
   var pkg = role === 'maps' ? p.mapsApp : p.musicApp;
@@ -729,9 +746,12 @@ function maintStatus(it){
   if (!due && it.months && it.lastDate) {
     var d = new Date(it.lastDate); d.setMonth(d.getMonth() + it.months); due = d.toISOString().slice(0, 10);
   }
+  if (!due && it.days && it.lastDate) {
+    var d2 = new Date(it.lastDate); d2.setDate(d2.getDate() + +it.days); due = d2.toISOString().slice(0, 10);
+  }
   if (due) out.daysLeft = Math.ceil((new Date(due + 'T00:00:00') - new Date()) / 86400000);
   // الوثائق (بدون مسافة) ننبّه قبل انتهائها بشهر
-  out.due = (out.kmLeft !== null && out.kmLeft <= 500) || (out.daysLeft !== null && out.daysLeft <= (it.km ? 14 : 30));
+  out.due = (out.kmLeft !== null && out.kmLeft <= 500) || (out.daysLeft !== null && out.daysLeft <= (it.days ? Math.min(3, Math.ceil(it.days / 4)) : it.km ? 14 : 30));
   out.dueDate = due;
   return out;
 }
@@ -776,6 +796,12 @@ function hijriReminders(d){
 /* ===== القفل برقم سري لصفحات الإعدادات ===== */
 function pinHash(p){ var h = 5381; for (var i = 0; i < p.length; i++) h = ((h << 5) + h + p.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); }
 function pinUnlocked(){ try { return sessionStorage.getItem('carlauncher.unlocked') === '1'; } catch (e) { return false; } }
+/* حماية إعدادات أندرويد: إن وُجد رقم سري يُطلب قبل فتح تطبيق الإعدادات (حتى لا يغيّر الركاب أو الأطفال شيئاً بالخطأ) */
+function launchGuarded(pkg){
+  var p = loadPrefs();
+  if (p.pin && p.pinSys !== false && /^com\.android\.settings$|\.settings$|^com\.android\.tv\.settings$/.test(pkg || '')) { requirePin(function () { nat('launch', pkg); }); return; }
+  nat('launch', pkg);
+}
 function requirePin(onOk){
   var p = loadPrefs();
   if (!p.pin || pinUnlocked()) { onOk(); return; }
@@ -1075,6 +1101,12 @@ function pushReminderAlarms(){
     if (n && n - now < 2 * 86400000 && n >= now - 600000) out.push({ at: n.getTime(), title: r.text });
   });
   loadRems().forEach(function (r) { if (!r.done && r.snoozeUntil && r.snoozeUntil > now.getTime()) out.push({ at: r.snoozeUntil, title: r.text }); });
+  // مؤقت الموقف: تنبيه قبل النهاية بعشر دقائق وعند النهاية
+  var pk = 0; try { pk = +localStorage.getItem('parkUntil') || 0; } catch (e) {}
+  if (pk > now.getTime()) {
+    if (pk - 600000 > now.getTime()) out.push({ at: pk - 600000, title: 'باقي 10 دقائق على انتهاء وقت الموقف' });
+    out.push({ at: pk, title: 'انتهى وقت الموقف' });
+  }
   nat('setReminders', JSON.stringify(out));
 }
 
@@ -1466,6 +1498,17 @@ function memText(){
 
 /* ===== وضع الأداء ===== */
 var _memKills = null;
+/* التهدئة التلقائية: حرارة الجهاز أو توفير الطاقة أو ذاكرة منخفضة تُخفف الحركة مؤقتاً، وتعود وحدها */
+var _calm = null, _calmAt = 0;
+function calmNow(){
+  if (!HAS_NATIVE) return false;
+  if (_calm === null || Date.now() - _calmAt > 60000) {
+    _calmAt = Date.now();
+    var c = natJSON('calmHint') || {};
+    _calm = !!(c.ps || c.low || (c.thermal >= 2));
+  }
+  return _calm;
+}
 function perfOn(p){
   if (LITE) return true;
   p = p || loadPrefsCached();
@@ -1474,6 +1517,7 @@ function perfOn(p){
   if (p.perfDetected && p.perfDetected.on) return true;
   // إذا أغلق النظام محرك الصفحات لنقص الذاكرة خلال آخر 3 أيام، نخفف الواجهة تلقائياً
   if (_memKills === null) _memKills = HAS_NATIVE ? (nat('memKills') || 0) : 0;
+  if (p.autoCalm !== false && calmNow()) return true;
   return _memKills > 0;
 }
 /* قياس سرعة الرسم (إطارات في الثانية) */

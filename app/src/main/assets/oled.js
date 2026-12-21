@@ -113,7 +113,7 @@ OLED.media = function (o) {
   if (!HAS_NATIVE) return '<div class="o">' + oHd('الموسيقى', col) + '<div class="o-mid o-sub">يعمل داخل التطبيق</div></div>';
   var m = natJSON('media');
   if (!m || m.access === false) return '<div class="o">' + oHd('الموسيقى', col) + '<div class="o-mid o-sub" style="white-space:normal">فعّل «الوصول إلى الإشعارات» مرة واحدة لعرض ما يُشغَّل.</div><button class="o-btn" onclick="nat(\'openNotificationAccess\')">تفعيل</button></div>';
-  if (!m.title) return '<div class="o">' + oHd('الموسيقى', col) + '<div class="o-mid o-disc-wrap"><div class="o-disc"></div><div class="o-sub">لا يوجد تشغيل الآن</div></div><button class="o-btn" onclick="openRole(\'music\')">فتح تطبيق الموسيقى</button></div>';
+  if (!m.title) return '<div class="o">' + oHd('الموسيقى', col) + '<div class="o-mid o-disc-wrap"><div class="o-disc"></div><div class="o-sub">لا يوجد تشغيل الآن</div></div><button class="o-btn" onclick="playPreferred()">▶ تشغيل الموسيقى</button></div>';
   var prog = '';
   if (m.duration > 0 && !partHidden(o, 'prog')) {
     var pos = Math.min(m.duration, (m.position || 0) + (m.playing ? Date.now() - (m.at || Date.now()) : 0));
